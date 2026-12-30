@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Europe RS Scanner</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#08090d;--s:#0f131b;--b:#232b3a;--t:#c4d3e6;--d:#5d7189;--g:#00dfa2;--r:#ff3d5a;--bl:#3d9aff;--y:#f0b429}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;padding-bottom:30px}
+.top{position:sticky;top:0;background:var(--bg);z-index:5;padding:10px 12px 8px;border-bottom:1px solid var(--b)}
+h1{font-size:15px;display:flex;justify-content:space-between;align-items:center}
+small,.d{color:var(--d);font-size:11px}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}
+.tabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.tabs button,select,.btn{background:var(--s);color:var(--t);border:1px solid var(--b);border-radius:16px;padding:6px 12px;font-size:12px}
+.tabs button.on{border-color:var(--bl);color:var(--bl)}
+.box{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px}
+.k{background:var(--s);border:1px solid var(--b);border-radius:10px;padding:8px}
+.k b{display:block;font-size:16px;margin:2px 0}
+.c{background:var(--s);border:1px solid var(--b);border-left:3px solid var(--d);border-radius:12px;margin:6px 12px;padding:10px 12px}
+.c.L{border-left-color:var(--g)}.c.W{border-left-color:var(--r)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.chip{font-size:10px;padding:2px 7px;border-radius:9px;border:1px solid var(--b);color:var(--d)}
+.chip.y{border-color:var(--g);color:var(--g)}.chip.n{border-color:var(--r);color:var(--r)}
+#sh{position:fixed;inset:0;background:var(--bg);z-index:9;overflow-y:auto;padding:12px;display:none}
+canvas{background:var(--s);border-radius:10px;margin:8px 0;width:100%!important;height:150px!important}
+.btn{text-decoration:none;display:inline-block;margin:4px 4px 0 0}
+</style></head><body>
+<div class="top"><h1><span>Europe RS Scanner <small>vs Euro Stoxx 50</small></span><span class="d" id="st">Loading…</span></h1>
+<div class="tabs" id="tabs"></div>
+<div class="tabs" style="margin-top:6px"><select id="so"><option value="sc">Sort: Best idea</option><option value="rk">Sort: RS rank</option><option value="x3">Sort: 3M excess</option></select>
+<select id="fl"><option value="I">Ideas (A/B + top RS)</option><option value="A">Tier A only</option><option value="B">Buy setups</option><option value="S">Short / avoid</option><option value="L">RS leaders</option><option value="W">Laggards</option><option value="all">Everything</option></select></div></div>
+<div class="box" id="sum"></div><div class="d" id="dbg" style="padding:0 12px"></div><input type="file" id="ff" accept=".json" hidden><div id="list"></div>
+<div id="sh"><button class="btn" onclick="sh.style.display='none'">← Back</button><div id="det"></div></div>
+<script>
+const OS=30,WOS=40,BM='^STOXX50E';
+const U=`AIR.PA|Airbus|Aero|F;SAF.PA|Safran|Aero|F;HO.PA|Thales|Aero|F;AM.PA|Dassault Aviation|Aero|F;TTE.PA|TotalEnergies|Energy|F;SAN.PA|Sanofi|Pharma|F;OR.PA|L'Oréal|Cons|F;MC.PA|LVMH|Luxury|F;RMS.PA|Hermès|Luxury|F;KER.PA|Kering|Luxury|F;RI.PA|Pernod Ricard|Cons|F;EL.PA|EssilorLuxottica|Health|F;BNP.PA|BNP Paribas|Fin|F;ACA.PA|Crédit Agricole|Fin|F;GLE.PA|Société Générale|Fin|F;CS.PA|AXA|Fin|F;SGO.PA|Saint-Gobain|Mat|F;DG.PA|Vinci|Constr|F;EN.PA|Bouygues|Constr|F;SU.PA|Schneider|Ind|F;LR.PA|Legrand|Ind|F;AI.PA|Air Liquide|Mat|F;ML.PA|Michelin|Auto|F;RNO.PA|Renault|Auto|F;CAP.PA|Capgemini|Tech|F;DSY.PA|Dassault Systèmes|Tech|F;STMPA.PA|STMicro|Tech|F;ORA.PA|Orange|Telecom|F;VIE.PA|Veolia|Util|F;ENGI.PA|Engie|Util|F;PUB.PA|Publicis|Media|F;CA.PA|Carrefour|Retail|F;SW.PA|Sodexo|Serv|F;SPIE.PA|SPIE|Ind|F;BVI.PA|Bureau Veritas|Serv|F;TEP.PA|Teleperformance|Serv|F;ALO.PA|Alstom|Ind|F;EDEN.PA|Edenred|Serv|F;BOL.PA|Bolloré|Cong|F;ASML.AS|ASML|Tech|E;ADYEN.AS|Adyen|Fin|E;INGA.AS|ING|Fin|E;PHIA.AS|Philips|Health|E;HEIA.AS|Heineken|Cons|E;SAP.DE|SAP|Tech|E;SIE.DE|Siemens|Ind|E;ALV.DE|Allianz|Fin|E;MUV2.DE|Munich Re|Fin|E;DTE.DE|Deutsche Telekom|Telecom|E;IFX.DE|Infineon|Tech|E;RHM.DE|Rheinmetall|Aero|E;BAS.DE|BASF|Mat|E;MBG.DE|Mercedes|Auto|E;BMW.DE|BMW|Auto|E;ADS.DE|Adidas|Cons|E;DBK.DE|Deutsche Bank|Fin|E;SAN.MC|Santander|Fin|E;IBE.MC|Iberdrola|Util|E;ITX.MC|Inditex|Retail|E;BBVA.MC|BBVA|Fin|E;ENEL.MI|Enel|Util|E;ISP.MI|Intesa|Fin|E;UCG.MI|UniCredit|Fin|E;RACE.MI|Ferrari|Auto|E;ENI.MI|Eni|Energy|E;NESN.SW|Nestlé|Cons|E;NOVN.SW|Novartis|Pharma|E;ROG.SW|Roche|Pharma|E;UBSG.SW|UBS|Fin|E;AZN.L|AstraZeneca|Pharma|E;SHEL.L|Shell|Energy|E;HSBA.L|HSBC|Fin|E;ULVR.L|Unilever|Cons|E;NOVO-B.CO|Novo Nordisk|Pharma|E;ERF.PA|Eurofins|Health|F;FGR.PA|Eiffage|Constr|F;RXL.PA|Rexel|Ind|F;NEX.PA|Nexans|Ind|F;SOP.PA|Sopra Steria|Tech|F;UBI.PA|Ubisoft|Tech|F;WLN.PA|Worldline|Fin|F;ELIS.PA|Elis|Serv|F;ADP.PA|Aéroports de Paris|Transp|F;AC.PA|Accor|Leisure|F;URW.PA|Unibail|RealEst|F;GFC.PA|Gecina|RealEst|F;LI.PA|Klépierre|RealEst|F;BIM.PA|bioMérieux|Health|F;RCO.PA|Rémy Cointreau|Cons|F;SK.PA|SEB|Cons|F;IPS.PA|Ipsos|Serv|F;FDJ.PA|FDJ United|Leisure|F;DIM.PA|Sartorius Stedim|Health|F;ABBN.SW|ABB|Ind|E;LONN.SW|Lonza|Health|E;SIKA.SW|Sika|Mat|E;CFR.SW|Richemont|Luxury|E;ZURN.SW|Zurich|Fin|E;VOW3.DE|Volkswagen|Auto|E;BA.L|BAE Systems|Aero|E;RR.L|Rolls-Royce|Aero|E;LSEG.L|LSEG|Fin|E;BP.L|BP|Energy|E;GSK.L|GSK|Pharma|E;DGE.L|Diageo|Cons|E;REL.L|RELX|Serv|E;VOLV-B.ST|Volvo|Auto|E;ERIC-B.ST|Ericsson|Tech|E;ATCO-A.ST|Atlas Copco|Ind|E;EQNR.OL|Equinor|Energy|E;DSV.CO|DSV|Transp|E`.split(';').map(s=>{const[t,n,sec,r]=s.split('|');return{t,c:t.split('.')[0],n,sec,r}});
+const TV={PA:'EURONEXT',AS:'EURONEXT',DE:'XETR',MI:'MIL',MC:'BME',L:'LSE',SW:'SIX',CO:'OMXCOP',ST:'OMXSTO',OL:'OSL'};
+let B={},R=[],reg='all',ch=[],eps={};try{eps=JSON.parse(localStorage.eps||'{}')}catch(e){}
+const $=id=>document.getElementById(id),sma=(a,p)=>a.map((_,i)=>i<p-1?null:a.slice(i-p+1,i+1).reduce((x,y)=>x+y)/p),
+ema=(a,p)=>{const k=2/(p+1);let e=a[0];return a.map((v,i)=>i?e=v*k+e*(1-k):e)},
+med=a=>{a=[...a].sort((x,y)=>x-y);return a.length?a[a.length>>1]:0},f=(v,d=1)=>(v>=0?'+':'')+v.toFixed(d)+'%';
+let DB=/*EMB*/null,ER=[];
+const PX=[['direct',u=>u],['allorigins',u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)],['allorigins2',u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u)],['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],['codetabs',u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)],['thingproxy',u=>'https://thingproxy.freeboard.io/fetch/'+u]];
+async function get(t,deep){if(DB)return DB[t]||null;for(const h of deep?['query1','query2']:['query1'])for(const P of [...PX]){try{const u=`https://${h}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?interval=1d&range=2y`,r=await fetch(P[1](u),{signal:AbortSignal.timeout(deep?15000:10000)});if(!r.ok)throw Error('HTTP '+r.status);let j=await r.json();if(j.contents)j=JSON.parse(j.contents);const x=j.chart.result[0],q=x.indicators.quote[0],o={};x.timestamp.forEach((s,i)=>{if(q.close[i]!=null&&q.high[i]!=null&&q.low[i]!=null)o[new Date(s*1e3).toISOString().slice(0,10)]=[q.close[i],q.high[i],q.low[i],q.volume[i]]});PX.unshift(PX.splice(PX.indexOf(P),1)[0]);return o}catch(e){if(deep)ER.push(P[0]+': '+e.message)}}return null}
+async function bench(){ER=[];for(const s of [BM,'C50.PA','EXW1.DE']){const o=await get(s,1);if(o){$('st').title=s;return o}}return null}
+function stoch(c,h,l){const raw=c.map((_,i)=>{if(i<4)return 0;const H=Math.max(...h.slice(i-4,i+1)),L=Math.min(...l.slice(i-4,i+1));return H==L?50:(c[i]-L)/(H-L)*100});
+const K=sma(raw,3).map((v,i)=>i<6?null:v),D=sma(K.map(v=>v||0),3).map((v,i)=>i<8?null:v);return{K,D}}
+const wk=d=>{const t=new Date(d);t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10)};
+function weekly(ds,c,h,l){const W=[];ds.forEach((d,i)=>{const k=wk(d),w=W[W.length-1];if(w&&w.k==k){w.h=Math.max(w.h,h[i]);w.l=Math.min(w.l,l[i]);w.c=c[i]}else W.push({k,h:h[i],l:l[i],c:c[i]})});return[W.map(w=>w.c),W.map(w=>w.h),W.map(w=>w.l)]}
+function calc(o){const ds=Object.keys(o).filter(d=>B[d]).sort();if(ds.length<260)return null;
+const c=ds.map(d=>o[d][0]),h=ds.map(d=>o[d][1]),l=ds.map(d=>o[d][2]),b=ds.map(d=>B[d][0]),n=c.length-1,
+x=(k,e=0)=>((c[n-e]/c[n-k])/(b[n-e]/b[n-k])-1)*100,rs=c.map((v,i)=>v/b[i]),rm=sma(rs,50),
+e26=ema(c,26),mc=ema(c,12).map((v,i)=>v-e26[i]),sg=ema(mc,9),hi=mc.map((v,i)=>v-sg[i]),
+S=stoch(c,h,l),W=stoch(...weekly(ds,c,h,l)),m=W.K.length-1,
+r={ds,c,rs,rm,S,x1:x(21),x3:x(63),x6:x(126),x12:x(252,21),px:c[n],ma:sma(c,200)[n]};
+r.raw=(r.x3+r.x6+r.x12)/3;r.lead=r.x3>0&&r.x6>0&&rs[n]>rm[n];r.lag=r.x3<0&&r.x6<0&&rs[n]<rm[n];
+const up=(K,D,i,z)=>K[i]>K[i-1]&&K[i]>D[i]&&Math.min(...K.slice(i-4,i+1))<z;
+r.dUp=up(S.K,S.D,n,OS);r.wUp=W.K[m]>W.K[m-1]&&W.K[m]>W.D[m]&&Math.min(...W.K.slice(m-2,m+1))<WOS;
+r.t200=r.px>r.ma;r.mac=hi[n]>hi[n-1];
+const dn=(K,D,i,z)=>K[i]<K[i-1]&&K[i]<D[i]&&Math.max(...K.slice(i-4,i+1))>100-z;r.dDn=dn(S.K,S.D,n,OS);r.wDn=dn(W.K,W.D,m,WOS);
+const pb=S.K[n]>S.K[n-1]&&S.K[n]>S.D[n]&&Math.min(...S.K.slice(n-9,n+1))<50&&W.K[m]>W.K[m-1];
+r.strong=r.x3>0&&rs[n]>rm[n];r.rsHi=rs[n]>=Math.max(...rs.slice(-60))*.995;r.turn=rs[n]>rm[n]&&rs[n-8]<rm[n-8]&&r.x1>0;
+const lo=Math.min(...l.slice(-10))*.99,hi2=Math.max(...h.slice(-10))*1.01,hh=Math.max(...h.slice(-60));
+const gate=r.strong||r.turn,RS=stoch(rs,rs,rs),rU=RS.K[n]>RS.K[n-1]&&RS.K[n]>RS.D[n]&&Math.min(...RS.K.slice(n-9,n+1))<30,m50=sma(c,50)[n];
+if(gate&&pb)r.setup='Pullback buy';else if(gate&&r.rsHi&&c[n]>m50)r.setup='RS breakout';else if(gate&&rU)r.setup='Relative stoch turn';else if(r.lag&&!r.t200&&(r.dDn||r.wDn))r.setup='Short / avoid';
+r.trig=Math.max(...h.slice(-5));const v=ds.map(d=>o[d][3]),a20=v.slice(-20);r.vl=a20.every(x=>x>0)?(v.slice(-3).reduce((x,y)=>x+y)/3)/(a20.reduce((x,y)=>x+y)/20):null;
+if(r.setup){const sh=r.setup[0]=='S';r.stop=sh?Math.max(hi2,r.px*1.015):Math.min(lo,r.px*.985);const rk=Math.abs(r.px-r.stop);r.tgt=sh?r.px-2*rk:Math.max(hh,r.px+2*rk);r.rr=Math.abs(r.tgt-r.px)/rk}
+return r}
+async function load(){if(self.bz)return;self.bz=1;const T=U.filter(u=>!R.some(r=>r.t==u.t)),bm=Object.keys(B).length?B:await bench();if(!bm){$('st').textContent='Benchmark failed (data proxies blocked?) – tap to retry';$('st').className='d r';$('dbg').innerHTML='Browser cannot reach Yahoo from here. Errors: '+ER.slice(0,6).join(' · ')+'<br>Fix: run fetch_prices.py on a computer, then <button class="btn" onclick="$(\'ff\').click()">Load prices.json</button>';self.bz=0;return}B=bm;let ok=0,k=0;
+for(let i=0;i<T.length;i+=6){await Promise.all(T.slice(i,i+6).map(async u=>{const o=await get(u.t);k++;const r=o&&calc(o);if(r){R.push({...u,...r});ok++}$('st').textContent=`${k}/${T.length}`}))}
+const s=[...R].sort((a,b)=>a.raw-b.raw);s.forEach((r,i)=>r.rk=Math.round(i/(s.length-1)*100));
+$('st').textContent=`${R.length}/${U.length} loaded · as of ${Object.keys(B).sort().pop()}`+(R.length<U.length?` · tap here to retry ${U.length-R.length}`:'');self.bz=0;draw()}
+const score=r=>(r.lead?2:r.x3>0?1:0)+(r.dUp&&r.wUp?2:r.dUp?1:0)+(r.t200?1:0)+(r.mac?1:0)+(eps[r.t]||0);
+const rank=r=>(r.setup?(cf(r)>=3?300:200):r.strong||r.turn?100:0)+cf(r)*10+Math.min(r.rr||0,4)+r.rk/100,lv=r=>r.setup?`<div class="d" style="margin-top:6px"><b class="${r.setup[0]=='S'?'r':'g'}">${r.setup}</b> · Entry ${r.px.toFixed(2)} · Stop ${r.stop.toFixed(2)} (${f((r.stop/r.px-1)*100)}) · Target ${r.tgt.toFixed(2)} (${f((r.tgt/r.px-1)*100)}) · R/R ${r.rr.toFixed(1)}</div>`:'';
+const cf=r=>{const s=r.setup&&r.setup[0]=='S',b=s?[!r.t200,!r.mac,r.rk<=25,r.vl>1,eps[r.t]<0]:[r.t200,r.mac,r.rk>=75,r.vl>1,eps[r.t]>0];return b.filter(Boolean).length},
+tg=r=>r.setup?(cf(r)>=3?'A':'B'):r.strong||r.turn?'C':'–',
+lv2=r=>r.setup?lv(r)+`<div class="d">Tier ${tg(r)} · Conf ${cf(r)}/5${r.rr<1.5?' · <span class="y">R/R&lt;1.5</span>':''}${r.vl==null?' · <span class="y">no volume data</span>':r.vl<1?' · <span class="y">volume below avg</span>':''} · earnings date not checked</div>`:tg(r)=='C'?`<div class="d" style="margin-top:6px"><b class="y">Watch</b> · trigger: close above ${r.trig.toFixed(2)} (5-day high)</div>`:'';
+function draw(){const bx=reg=='all'?R:R.filter(r=>r.r==reg);
+$('tabs').innerHTML=[['all','All'],['F','France'],['E','Europe ex-FR']].map(([k,v])=>`<button class="${reg==k?'on':''}" onclick="reg='${k}';draw()">${v}</button>`).join('');
+const G=g=>{const a=R.filter(r=>r.r==g);return[med(a.map(r=>r.x3)),a.filter(r=>r.x3>0).length/(a.length||1)*100]},[fr,eu]=[G('F'),G('E')];
+$('sum').innerHTML=`<div class="k"><span class="d">France 3M vs idx</span><b class="${fr[0]>=0?'g':'r'}">${f(fr[0])}</b><span class="d">${fr[1].toFixed(0)}% beating</span></div><div class="k"><span class="d">Europe ex-FR</span><b class="${eu[0]>=0?'g':'r'}">${f(eu[0])}</b><span class="d">${eu[1].toFixed(0)}% beating</span></div><div class="k"><span class="d">Leaders (all)</span><b class="g">${R.filter(r=>r.lead).length}</b><span class="d">of ${R.length}</span></div>`;
+const sc={};R.forEach(r=>(sc[r.sec]=sc[r.sec]||[]).push(r.x3));const ss=Object.entries(sc).filter(([,v])=>v.length>=3).map(([k,v])=>[k,med(v)]).sort((a,b)=>b[1]-a[1]),sf=a=>a.map(([k,v])=>`${k} ${f(v,0)}`).join(' · ');
+$('sum').innerHTML+=`<div class="d" style="grid-column:1/-1">Strong sectors (3M vs idx): <span class="g">${sf(ss.slice(0,4))}</span><br>Weak: <span class="r">${sf(ss.slice(-3))}</span></div>`;
+const fl=$('fl').value;let a=bx.filter(r=>fl=='all'||(fl=='I'&&r.setup)||(fl=='A'&&tg(r)=='A')||(fl=='B'&&r.setup&&r.setup[0]!='S')||(fl=='S'&&r.setup=='Short / avoid')||(fl=='L'&&r.lead)||(fl=='W'&&r.lag));
+const so=$('so').value;a.sort((p,q)=>so=='sc'?rank(q)-rank(p):so=='rk'?q.rk-p.rk:q.x3-p.x3);if(fl=='I'&&a.length<10)a=a.concat(bx.filter(r=>!r.setup).sort((p,q)=>q.rk-p.rk).slice(0,10-a.length));
+const C=(ok,t,bad)=>`<span class="chip ${ok?'y':bad?'n':''}">${t}</span>`;
+$('list').innerHTML=`<p class="d" style="padding:2px 14px">${a.length} results · Tier A ${R.filter(r=>tg(r)=='A').length} · Tier B ${R.filter(r=>tg(r)=='B').length} · Watch ${R.filter(r=>tg(r)=='C').length}</p>`+a.map(r=>`<div class="c ${r.lead?'L':r.lag?'W':''}" onclick="show('${r.t}')"><div class="row"><span><b>${r.c}</b> <small>${r.n} · ${r.sec}</small></span><b>${tg(r)} · ${cf(r)}/5</b></div>
+<div class="row d"><span>3M ${f(r.x3)}</span><span>6M ${f(r.x6)}</span><span>12-1 ${f(r.x12)}</span><span>RS ${r.rk}</span></div>
+<div class="chips">${C(r.lead,'RS leader',r.lag)}${C(r.dUp&&r.wUp,'Stoch D+W up',0)}${!(r.dUp&&r.wUp)&&r.dUp?C(1,'Stoch D up'):''}${C(r.t200,'>200MA',!r.t200)}${C(r.mac,'MACD rising',!r.mac)}${C(eps[r.t]>0,eps[r.t]?'EPS '+(eps[r.t]>0?'↑':'↓'):'EPS n/a',eps[r.t]<0)}</div>${lv2(r)}</div>`).join('')||'<p class="d" style="padding:20px">Nothing matches.</p>'}
+function show(t){const r=R.find(x=>x.t==t),n=r.c.length-1,N=130,e=eps[t]||0,ex=t.split('.')[1]||'';sh.style.display='block';scrollTo(0,0);
+$('det').innerHTML=`<h1><span>${r.c} <small>${r.n}</small></span><span>${r.px.toFixed(2)}</span></h1><p class="d">Tier ${tg(r)} · Conf ${cf(r)}/5 · RS rank ${r.rk}/100 · 1M ${f(r.x1)} · 3M ${f(r.x3)} · 6M ${f(r.x6)} · 12-1 ${f(r.x12)} vs Euro Stoxx 50</p>
+${lv2(r)}<canvas id="c1"></canvas><canvas id="c2"></canvas><p class="d">EPS revision (set manually from your broker/FactSet data):</p>
+${[[1,'↑ Up'],[0,'– None'],[-1,'↓ Down']].map(([v,l])=>`<button class="btn" style="${e==v?'border-color:var(--bl)':''}" onclick="setE('${t}',${v})">${l}</button>`).join('')}
+<p><a class="btn" target="_blank" href="https://www.tradingview.com/chart/?symbol=${TV[ex]||'EURONEXT'}:${r.c.replace('-','_')}">TradingView ↗</a></p>`;
+ch.forEach(c=>c.destroy());const L=r.ds.slice(-N),o={animation:0,plugins:{legend:{display:0}},scales:{x:{display:0},y:{ticks:{color:'#5d7189',font:{size:9}}}},elements:{point:{radius:0},line:{borderWidth:1.5}}},
+b=r.rs[r.rs.length-N]||1;
+ch=[new Chart($('c1'),{type:'line',data:{labels:L,datasets:[{data:r.rs.slice(-N).map(v=>v/b*100),borderColor:'#3d9aff'},{data:r.rm.slice(-N).map(v=>v&&v/b*100),borderColor:'#f0b429',borderDash:[3,3]}]},options:{...o,plugins:{...o.plugins,title:{display:1,text:'Relative strength line vs Euro Stoxx 50 (rebased) + 50MA',color:'#5d7189',font:{size:10}}}}}),
+new Chart($('c2'),{type:'line',data:{labels:L,datasets:[{data:r.S.K.slice(-N),borderColor:'#3d9aff'},{data:r.S.D.slice(-N),borderColor:'#f0b429',borderDash:[3,3]},{data:L.map(()=>OS),borderColor:'#00dfa2',borderDash:[2,4]},{data:L.map(()=>100-OS),borderColor:'#ff3d5a',borderDash:[2,4]}]},options:{...o,scales:{...o.scales,y:{min:0,max:100,ticks:o.scales.y.ticks}},plugins:{...o.plugins,title:{display:1,text:'Daily Stochastic (5,3,3)',color:'#5d7189',font:{size:10}}}}})]}
+function setE(t,v){eps[t]=v;try{localStorage.eps=JSON.stringify(eps)}catch(e){}show(t);draw()}
+$('so').onchange=$('fl').onchange=draw;$('st').onclick=load;$('ff').onchange=e=>{const r=new FileReader();r.onload=()=>{DB=JSON.parse(r.result);B={};R=[];$('dbg').innerHTML='';load()};r.readAsText(e.target.files[0])};load();
+</script></body></html>
