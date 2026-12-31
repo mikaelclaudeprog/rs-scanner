@@ -68,7 +68,7 @@ r.trig=Math.max(...h.slice(-5));const v=ds.map(d=>o[d][3]),a20=v.slice(-20);r.vl
 if(r.setup){const sh=r.setup[0]=='S';r.stop=sh?Math.max(hi2,r.px*1.015):Math.min(lo,r.px*.985);const rk=Math.abs(r.px-r.stop);r.tgt=sh?r.px-2*rk:Math.max(hh,r.px+2*rk);r.rr=Math.abs(r.tgt-r.px)/rk}
 return r}
 async function load(){if(self.bz)return;self.bz=1;const T=U.filter(u=>!R.some(r=>r.t==u.t)),bm=Object.keys(B).length?B:await bench();if(!bm){$('st').textContent='Benchmark failed (data proxies blocked?) – tap to retry';$('st').className='d r';$('dbg').innerHTML='Browser cannot reach Yahoo from here. Errors: '+ER.slice(0,6).join(' · ')+'<br>Fix: run fetch_prices.py on a computer, then <button class="btn" onclick="$(\'ff\').click()">Load prices.json</button>';self.bz=0;return}B=bm;let ok=0,k=0;
-for(let i=0;i<T.length;i+=6){await Promise.all(T.slice(i,i+6).map(async u=>{const o=await get(u.t);k++;const r=o&&calc(o);if(r){R.push({...u,...r});ok++}$('st').textContent=`${k}/${T.length}`}))}
+for(let i=0;i<T.length;i+=6){await Promise.all(T.slice(i,i+6).map(async u=>{const o=await get(u.t);k++;const r=o&&calc(o);if(r){R.push({...r,...u});ok++}$('st').textContent=`${k}/${T.length}`}))}
 const s=[...R].sort((a,b)=>a.raw-b.raw);s.forEach((r,i)=>r.rk=Math.round(i/(s.length-1)*100));
 $('st').textContent=`${R.length}/${U.length} loaded · as of ${Object.keys(B).sort().pop()}`+(R.length<U.length?` · tap here to retry ${U.length-R.length}`:'');self.bz=0;draw()}
 const score=r=>(r.lead?2:r.x3>0?1:0)+(r.dUp&&r.wUp?2:r.dUp?1:0)+(r.t200?1:0)+(r.mac?1:0)+(eps[r.t]||0);
